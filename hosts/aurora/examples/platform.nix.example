@@ -1,0 +1,5 @@
+{ ... }:
+{
+  # Restore the existing machine's driver, kernel parameter and RTC choices.
+  # On a new machine, add only settings confirmed on the target hardware.
+}

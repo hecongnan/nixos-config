@@ -2,22 +2,22 @@
 
 Aurora 的个人 NixOS 配置：使用 Flake 锁定依赖，以 NixOS 模块管理系统，
 以集成式 Home Manager 管理用户环境，使用 Git 保存变更历史。
-当前 checkout 位于 `~/src/aurora-nixos`；远端为 GitHub 私有仓库
+当前 checkout 位于 `~/src/aurora-nixos`；远端为 GitHub 仓库
 [hecongnan/nixos-config](https://github.com/hecongnan/nixos-config)，本地 remote 名称为 `origin`。
 
 ## 当前入口与验证状态
 
-- 主机入口：`flake.nix` → `nixosConfigurations.aurora` → `hosts/aurora/default.nix`。
+- 实体机入口为 `aurora` 和 `laptop`。分别从 `hosts/aurora/local/` 和 `hosts/laptop/local/` 加载本机配置。
 - 用户入口：`modules/nixos/home-manager.nix` → `home/aurora/default.nix`。
-- 平台：`x86_64-linux`，主机名和用户名均为 `aurora`。
-- 主系统 Nixpkgs 保持原 `nixos-unstable` tarball 来源，锁定 `151fa4e8ddfdd8dd25d945ad94ed54a13de9f6e4`。
+- 平台为 `x86_64-linux`。两台机器共用 `aurora` 用户配置。
+- Nixpkgs 使用 `nixos-unstable` tarball，实际版本由 `flake.lock` 锁定。
 - `system.stateVersion` 与 `home.stateVersion` 均保留 `26.05`；它们是数据兼容版本，不随软件更新递增。
 - 2026-10-16 本次目录迁移的各阶段均通过 `nixos-rebuild build`，最终系统产物与迁移前一致；未执行 switch。
-- `checks.x86_64-linux.installation` 原有 GRUB EFI 断言冲突尚未修复，不能宣称全部 flake 检查或恢复演练通过。
+- `checks.x86_64-linux.installation` 在安装测试的虚拟机配置中关闭 EFI 变量写入，以支持可移动介质 GRUB 启动。实际 VM 安装和实体机启动需分别验收。
 - 用户 profile 的 22 项软件已按原软件输出和优先级纳入 Home Manager，并已激活；旧 profile 的重复条目已移除，旧代际保留。当前 LazyVim 配置和可写应用数据仍需单独备份。
 - 软件声明化已通过离线系统构建；新 HM 环境的 250 个原 profile 命令均解析到原可执行文件。
 
-日常操作见 [START-HERE.md](START-HERE.md)，恢复边界和备份清单见 [RESTORE.md](RESTORE.md)。
+本机硬件配置与恢复流程见 [多主机维护](docs/multi-host.md)。日常操作见 [START-HERE.md](START-HERE.md)，备份清单见 [RESTORE.md](RESTORE.md)。
 [迁移记录](docs/migration-2026-10-16.md)说明本次变动；
 [历史部署说明](docs/deployment-history.md)保留原有功能细节、快捷键及安装历史。
 
@@ -34,15 +34,15 @@ Niri 支持任意窗口的收起、呼出和循环切换，快捷键与行为见
 ```text
 .
 ├── flake.nix / flake.lock
-├── hosts/aurora/              # 本机入口、硬件、引导、显示和课堂网络参数
+├── hosts/aurora/              # 教室电脑入口、引导策略和课堂功能
 │   ├── default.nix
 │   ├── machine.nix
-│   ├── hardware-configuration.nix
 │   ├── boot.nix
 │   ├── features.nix
-│   ├── platform.nix
-│   ├── display.nix
-│   └── classroom.nix
+│   ├── classroom.nix
+│   ├── examples/            # 教室电脑模板
+│   └── local/               # 教室电脑本地硬件与引导配置，Git 忽略
+├── hosts/laptop/              # 笔记本入口、电源配置、模板和本地配置
 ├── modules/nixos/            # 可复用系统功能与集成
 ├── home/aurora/              # 用户环境
 ├── assets/                   # 固定配置与首次初始化模板
@@ -57,20 +57,19 @@ Niri 支持任意窗口的收起、呼出和循环切换，快捷键与行为见
 └── .gitignore
 ```
 
-`hosts/aurora/edid/` 和三份 `platform.nix.before-*` 历史调试副本仍保留；副本未被导入。
-磁盘实现仍在参数化的系统模块中，具体设备和分区标识来自本机 `machine.nix`。
+教室电脑的 EDID 和历史平台调试副本保存在 `hosts/aurora/local/`。磁盘实现由共享 Disko 模块声明，具体设备和分区标识来自本机 `local/machine.nix`。
 
 ## 模块职责
 
 | 文件 | 职责 |
 | --- | --- |
 | `hosts/aurora/default.nix` | 组合当前主机模块；导入顺序保留原列表合并结果 |
-| `hosts/aurora/machine.nix` | 用户名、主机名、安装确认及磁盘和分区参数 |
-| `hosts/aurora/hardware-configuration.nix` | 自动生成的硬件设置，原样保留 |
-| `hosts/aurora/boot.nix` | 本机 GRUB、菜单和 Windows EFI 链式启动 |
+| `hosts/aurora/machine.nix` | 用户名、主机名和磁盘布局策略 |
+| `hosts/aurora/boot.nix` | GRUB 和菜单策略，实际 Windows 启动项从本机模块加载 |
 | `hosts/aurora/features.nix` | 本机功能开关 |
-| `hosts/aurora/platform.nix`、`display.nix` | Intel 显示绕过、RTC、自定义面板 EDID |
-| `hosts/aurora/classroom.nix` | 本机课堂服务地址、接口和端口；导入通用实现 |
+| `hosts/aurora/local/` | 安装确认、真实磁盘与分区、硬件模块、Windows 启动项、驱动绕过、RTC 和 EDID |
+| `hosts/laptop/local/` | 笔记本自己的硬件、挂载、引导和主机名 |
+| [课堂配置](hosts/aurora/classroom.nix) | 本机课堂服务地址、接口和端口，以及通用实现的接入 |
 | `modules/nixos/base.nix` | 机器选项、安装断言、Nix、区域设置、基础软件和系统 stateVersion |
 | `modules/nixos/networking.nix` | 主机名、NetworkManager、nftables 和防火墙 |
 | `modules/nixos/users.nix` | 用户与组、登录 shell、密码文件引用、SSH 授权及 sshd |
@@ -96,7 +95,7 @@ Niri 支持任意窗口的收起、呼出和循环切换，快捷键与行为见
 
 用户常用软件加到 `home/aurora/packages.nix` 的列表；系统基础工具加到 `modules/nixos/base.nix`。
 桌面、输入法或 shell 专属软件放在对应模块。修改已有服务时编辑其所属文件。
-新增可复用系统服务模块后，由 `hosts/aurora/default.nix` 导入；本机设备参数放在 `hosts/aurora/`。
+共享服务由 `modules/nixos/default.nix` 或需要它的主机导入。本机设备参数放在该主机的 `local/`。
 
 先看 `git status` 和 `git diff`，新文件审阅后逐个 `git add`，再构建。
 Git Flake 不会自动包含未跟踪的新文件。避免使用 `git add .` 将私人文件意外加入。
@@ -108,7 +107,7 @@ Neovim 保留 profile 中优先级为 4 的原包装版本，优先于现有 HM 
 
 ```bash
 cd ~/src/aurora-nixos
-nixos-rebuild build --flake .#aurora --no-write-lock-file
+nixos-rebuild build --flake "path:$PWD#aurora" --no-write-lock-file
 readlink -f result
 git diff
 ```
@@ -117,7 +116,7 @@ build 生成系统产物，不激活配置。已有全部依赖时可加 `--offl
 确认构建结果和影响后，再由使用者决定是否执行：
 
 ```bash
-sudo nixos-rebuild switch --flake .#aurora --no-write-lock-file
+sudo nixos-rebuild switch --flake "path:$PWD#aurora" --no-write-lock-file
 ```
 
 引导、内核、驱动或图形登录变更需另行审查；可选择 `nixos-rebuild boot` 后重启验收。
@@ -131,7 +130,7 @@ sudo nixos-rebuild switch --flake .#aurora --no-write-lock-file
 ```bash
 nix flake update nixpkgs home-manager
 git diff -- flake.lock
-nixos-rebuild build --flake .#aurora --no-write-lock-file
+nixos-rebuild build --flake "path:$PWD#aurora" --no-write-lock-file
 ```
 
 不指定输入的 `nix flake update` 会更新全部输入。computer-use 使用独立依赖与兼容补丁，
@@ -165,7 +164,7 @@ Docker volumes/bind mounts 和实际服务数据。系统密码文件、NetworkM
 需按权限单独准备；新设备通常重新生成主机身份。完整清单见 [RESTORE.md](RESTORE.md)。
 
 公钥和软件校验 hash 不是私钥；内网地址、设备标识及部署历史仍需上传前审核。
-`.gitignore` 不会清除已跟踪文件或 Git 历史。远程仓库保持 Private，推送前复查文件与提交历史。
+本地硬件配置由 `/hosts/*/local/` 排除。推送前复查本次提交和现有历史，旧提交或标签中的设备标识仍可被读取。
 GitHub CLI 通过浏览器认证；认证信息保留在仓库外，不把 Token 写入 remote URL 或配置源码。
 
 本次软件声明化的逐项核对与验收边界见 [profile 迁移记录](docs/profile-migration-2026-10-16.md)。

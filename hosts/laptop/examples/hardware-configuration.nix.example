@@ -1,0 +1,11 @@
+{ ... }:
+{
+  # Restore the original module or generate and review it on the laptop.
+  # Include the root, EFI and any separate /home or /nix mounts.
+  assertions = [
+    {
+      assertion = false;
+      message = "Replace the laptop hardware example with the module for the actual device.";
+    }
+  ];
+}

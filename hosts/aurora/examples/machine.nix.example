@@ -1,0 +1,10 @@
+{ ... }:
+{
+  my.machine = {
+    # Enable only after verifying the target disk, partitions and installation inputs.
+    installationReady = false;
+    diskDevice = "/dev/disk/by-id/REPLACE_AURORA_DISK";
+    efiDevice = "/dev/disk/by-partuuid/REPLACE_AURORA_ESP";
+    rootDevice = "/dev/disk/by-partuuid/REPLACE_AURORA_ROOT";
+  };
+}

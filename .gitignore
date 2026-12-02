@@ -26,5 +26,5 @@ credentials.json
 *.sqlite3
 *.db
 
-# Laptop hardware and boot configuration
-/hosts/laptop/local/
+# Machine-specific hardware and boot configuration
+/hosts/*/local/

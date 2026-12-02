@@ -1,0 +1,11 @@
+{ ... }:
+{
+  # Restore this host's original generated module. If unavailable, scan the
+  # actual target and review its mounts against this host's Disko declarations.
+  assertions = [
+    {
+      assertion = false;
+      message = "Replace the Aurora hardware example with the module for the actual machine.";
+    }
+  ];
+}

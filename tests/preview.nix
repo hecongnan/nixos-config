@@ -24,6 +24,8 @@ in
       rootPaths = [ config.home-manager.users.aurora.home.activationPackage ];
     }}/registration
   '';
+  # The installed test VM uses the removable-media EFI path.
+  disko.tests.extraConfig.boot.loader.efi.canTouchEfiVariables = lib.mkForce false;
   disko.tests.extraChecks = ''
     try:
         machine.wait_for_unit("home-manager-aurora.service")

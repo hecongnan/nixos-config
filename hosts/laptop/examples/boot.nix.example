@@ -1,0 +1,11 @@
+{ ... }:
+{
+  # Restore the actual bootloader settings, including any EFI or dual-boot
+  # entries. This template deliberately supplies no bootloader defaults.
+  assertions = [
+    {
+      assertion = false;
+      message = "Replace the laptop boot example with its reviewed boot configuration.";
+    }
+  ];
+}

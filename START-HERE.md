@@ -5,13 +5,14 @@
 
 ## 当前系统
 
+两台设备的硬件和引导配置分别存放在 Git 忽略的 `hosts/aurora/local/` 与 `hosts/laptop/local/`。[多主机维护](docs/multi-host.md)列出恢复文件和模板。
+
 - 主机入口：`nixosConfigurations.aurora`，用户名 aurora，UID/GID 1000。
 - 引导器：UEFI GRUB，5 秒菜单，最多 3 个引导代际；主机覆盖了公共模块中的 systemd-boot 设置。
-- Windows 菜单按文件系统 UUID `B6E9-B042` 查找，启动 `/EFI/Microsoft/Boot/OSSBoot.efi`。
-  这是当前配置值，本次没有重新验证实际 EFI 文件、启动项或噢易还原策略。
+- Windows 菜单使用 `hosts/aurora/local/boot.nix` 记录的 ESP 标识和实际 EFI 启动文件。
 - 桌面：补丁版 Niri、DMS、Dank Greeter、Fcitx5/Rime、PipeWire、FlClash 和 computer-use。
 - Docker/docker-compose 在 `modules/nixos/docker.nix` 启用，aurora 属于 docker 组。
-- 课堂视频参数在 `hosts/aurora/classroom.nix`，实现来自受 Git 跟踪的 `oseasy-video-nixos/`；配置接口 `eno2`、远端 `10.115.3.82:17778`。
+- 课堂视频的地址、接口和端口见 [课堂配置](hosts/aurora/classroom.nix)，通用实现位于 `oseasy-video-nixos/`。
   远端服务与校园网络不由本仓库重建。
 - 显示配置包括 `i915.enable_psr=0` 和自定义面板 EDID；换机时重新审查。
 
@@ -27,9 +28,9 @@
 
 这不代表个人目录已受配置覆盖，也不表示从零重新构建或完整恢复已通过。
 
-当前 `nix flake check --offline --no-write-lock-file --no-build` 在
-`checks.x86_64-linux.installation` 失败：GRUB 的 `efiInstallAsRemovable` 与
-`boot.loader.efi.canTouchEfiVariables` 冲突。需修复测试配置并重新验证，不能引用旧 README 的历史通过记录证明当前测试通过。
+`checks.x86_64-linux.installation` 的 Disko 安装测试在虚拟机中使用可移动介质 EFI 模式，关闭虚拟机的 EFI 变量写入。
+恢复两台机器的本地配置后，可用 `nix flake check --offline --no-write-lock-file --no-build "path:$PWD"` 验证求值。
+安装和启动的实际效果以 VM 演练与实体机验收为准。
 
 ## 日常修改
 
@@ -38,22 +39,22 @@ cd ~/src/aurora-nixos
 nvim assets/niri.kdl
 git diff
 # 新文件先审查并 git add；Git flake 不会自动纳入未跟踪文件
-nixos-rebuild build --flake .#aurora
+nixos-rebuild build --flake "path:$PWD#aurora"
 # 普通配置变更确认影响后应用
-sudo nixos-rebuild switch --flake .#aurora
+sudo nixos-rebuild switch --flake "path:$PWD#aurora"
 # 审查后只提交本次相关文件
 git add assets/niri.kdl
 git commit -m "调整桌面快捷键"
 ```
 
-图形登录、驱动、内核和引导变更使用 `sudo nixos-rebuild boot --flake .#aurora`，再重启验收。
+图形登录、驱动、内核和引导变更使用 `sudo nixos-rebuild boot --flake "path:$PWD#aurora"`，再重启验收。
 稳定发布应先提交源码，再构建并记录对应 commit、系统路径与备份版本。
 日常重建不运行 disko 格式化、nixos-anywhere 或历史分区清除脚本。
 
 ## 文件位置
 
 - `flake.nix` / `flake.lock`：入口和依赖锁，一起提交。
-- `hosts/aurora/`：硬件、磁盘、引导与显示配置。
+- `hosts/aurora/`：教室电脑的策略和功能。硬件、磁盘及显示配置在其 `local/`。
 - `modules/nixos/`：可复用系统模块。
 - `home/aurora/`：Home Manager 用户配置。
 - `assets/`：固定配置与首次初始化模板。
@@ -94,7 +95,7 @@ DMS 设置、`~/.config/niri/dms`、FlClash 订阅、Rime 用户词库和 Atuin 
 
 ## 保存副本与隐私
 
-源码远端为 GitHub 私有仓库 `hecongnan/nixos-config`，本地 remote 名称为 `origin`。
+源码远端为 GitHub 仓库 `hecongnan/nixos-config`，本地 remote 名称为 `origin`。本机硬件配置另行备份。
 尚未完成加密数据备份、独立密钥保管或离线恢复演练。
 GitHub 远端用于保存异地源码；还需另行归档系统和用户环境运行闭包，
 并建立带独立恢复密钥的数据加密备份，参见 `RESTORE.md`。

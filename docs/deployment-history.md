@@ -14,13 +14,13 @@
 - 当前使用 UEFI GRUB，5 秒菜单、3 个引导代际；不再使用首次安装时的 systemd-boot。
 - 已增加 Docker/docker-compose、课堂视频本地模块、自定义面板 EDID 和 i915 PSR 绕过设置。
 - 用户 profile 另有 22 项软件；实际 Neovim 已是可写 LazyVim 环境，未完整纳入仓库。
-- 当前 `nix flake check --offline --no-write-lock-file --no-build` 在 installation 检查失败：
+- 当时 `nix flake check --offline --no-write-lock-file --no-build` 在 installation 检查失败：
   `boot.loader.grub.efiInstallAsRemovable` 要求关闭 `boot.loader.efi.canTouchEfiVariables`。
   测试配置待修复，尚未重新执行完整构建/VM 安装测试。
 - 尚未部署 Git 远端、完整加密数据备份、离线恢复包或干净环境恢复演练。
 
 独立维护的最小桌面，以原配置的桌面集成为蓝本，不依赖原仓库或其中的凭据。
-用户名和主机名均为 `aurora`，目标为原 `hcn@10.115.4.26` 的 x86_64 机器。
+用户名和主机名均为 `aurora`，目标为 x86_64 教室电脑。原安装使用 `hcn` 登录。
 硬件为 i5-13400、Intel UHD 730、8 GiB 内存、FORESEE 512 GB NVMe，使用 UEFI。
 
 ## 已选功能
@@ -122,12 +122,12 @@ root 只允许公钥登录，SSH 密码登录关闭。未复制维护者私钥�
 `aurora-preview` 使用整盘虚拟磁盘 `/dev/vda`，只用于 VM 演练，不得用于真实安装。
 
 已选择只覆盖原 Arch 的 p9、p10，保留 p1…p8 和原有 Windows EFI 启动项。
-父磁盘为 `/dev/disk/by-id/nvme-FORESEE_XP1000F512G_NFE476Q023944`。
+父磁盘为 `/dev/disk/by-id/<AURORA_DISK_ID>`。
 
 | 分区 | 安装用途 | 稳定标识 |
 | --- | --- | --- |
-| p9，488 MiB | FAT32 `/boot`，当前为 UEFI GRUB | PARTUUID `82583d67-296c-4c37-a6b6-976a4cbbe812` |
-| p10，99.5 GiB | Btrfs root/home/nix | PARTUUID `f63cafe7-af68-48d7-a02e-c021f166bbf0` |
+| p9，488 MiB | FAT32 `/boot`，当前为 UEFI GRUB | PARTUUID `<AURORA_ESP_PARTUUID>` |
+| p10，99.5 GiB | Btrfs root/home/nix | PARTUUID `<AURORA_ROOT_PARTUUID>` |
 
 `diskLayout = "existing-partitions"`：disko 仅声明这两个分区，均 `destroy = false`，没有 GPT 重建操作。
 ESP 显式使用 `mkfs.vfat -F 32`；488 MiB 分区使用默认参数会生成 FAT16，可能被固件跳过。
@@ -138,7 +138,7 @@ Windows 在另一块 ESP，可通过固件启动菜单选择原 Windows Boot Man
 `modules/nixos/disk-whole.nix` 保留原整盘方案供 VM 使用，真实目标明确不采用它。
 
 当前启动器为 UEFI GRUB；`hosts/aurora/boot.nix` 强制关闭公共磁盘模块里的 systemd-boot，
-设置 5 秒菜单与 3 个引导代际。Windows 菜单项按文件系统 UUID `B6E9-B042` 查找 ESP，
+设置 5 秒菜单与 3 个引导代际。Windows 菜单项按文件系统 UUID `<WINDOWS_ESP_FILESYSTEM_UUID>` 查找 ESP，
 链式启动 `/EFI/Microsoft/Boot/OSSBoot.efi`。这里记录的是源码配置，
 2026-10-16 未重新验证固件启动项、ESP 文件或 Windows 实际启动。
 不要按首次安装的 systemd-boot 菜单说明操作，也不要未经核验替换链式启动文件。
@@ -203,14 +203,15 @@ nix build .#nixosConfigurations.aurora.config.system.build.diskoScript --out-lin
 
 ## 首次覆盖安装的历史流程
 
-本节保存 2026-10-09 的 Arch 覆盖安装过程，不是当前恢复系统的已验证操作手册。
-现系统已切换为 GRUB，安装测试存在待修复问题；恢复以 RESTORE.md 的准备项与重新演练结果为准。
+本节保存 2026-10-09 的 Arch 覆盖安装过程。当前恢复以 RESTORE.md 和重新演练结果为准。
+命令中的 `AURORA_INSTALL_HOST` 代表现场核对的 SSH 目标。课堂视频远端由 [课堂配置](../hosts/aurora/classroom.nix) 单独管理。
+下文保留了旧脚本通过标准输入运行的历史用法。当前历史分区工具从本机配置目录读取标识数据，不能沿用该调用方式。
 
 仅在目标磁盘、布局、硬件和实际构建全部检查完成后执行。
 本次仅格式化已批准的 p9、p10，不运行整盘擦除。以下是首次覆盖 Arch 的流程，不能用于日常重建。
 
 本次沿用 hcn 的密码：从原 Arch 的 shadow 中取得哈希并直接写入仓库外的 extra-files，未显示或提交哈希。
-网络连接和备份同样位于维护机 `~/.cache/aurora-install-10.115.4.26.*`，目录权限 0700。
+网络连接和备份同样位于维护机 `~/.cache/aurora-install-<目标地址>.*`，目录权限 0700。
 准备新密码时也可在仓库外交互生成：
 
 ```bash
@@ -228,25 +229,25 @@ Wi-Fi 安装需把目标安装环境中要保留的 NetworkManager 连接文件�
 ```bash
 # 先仅进入临时安装环境，生成硬件，不格式化
 nix run github:nix-community/nixos-anywhere/b6be7b277b468d55082584441cbef1fed8530eb3 -- \
-  --flake .#aurora --target-host hcn@10.115.4.26 \
+  --flake .#aurora --target-host "hcn@$AURORA_INSTALL_HOST" \
   --kexec /path/to/nixos-kexec-installer.tar.gz --phases kexec \
   --generate-hardware-config nixos-generate-config hosts/aurora/hardware-configuration.nix
 
 # 构建真实主机、检查 partition-safety，并核对 GPT 备份后，才清除原 Arch 签名
-ssh root@10.115.4.26 bash -s -- \
-  /dev/disk/by-id/nvme-FORESEE_XP1000F512G_NFE476Q023944 \
-  /dev/disk/by-partuuid/82583d67-296c-4c37-a6b6-976a4cbbe812 \
-  /dev/disk/by-partuuid/f63cafe7-af68-48d7-a02e-c021f166bbf0 \
+ssh "root@$AURORA_INSTALL_HOST" bash -s -- \
+  /dev/disk/by-id/<AURORA_DISK_ID> \
+  /dev/disk/by-partuuid/<AURORA_ESP_PARTUUID> \
+  /dev/disk/by-partuuid/<AURORA_ROOT_PARTUUID> \
   < scripts/prepare-arch-partitions.sh
 
 # 本地已完整构建；由 disko 格式化和挂载，由 nixos-anywhere 安装
 nix run github:nix-community/nixos-anywhere/b6be7b277b468d55082584441cbef1fed8530eb3 -- \
-  --flake .#aurora --target-host root@10.115.4.26 \
+  --flake .#aurora --target-host "root@$AURORA_INSTALL_HOST" \
   --phases disko,install --extra-files "$extra_dir" --copy-host-keys \
   --build-on local --no-substitute-on-destination
 
 # 核对 GPT、保留分区、密码文件和服务配置后，再重启
-ssh root@10.115.4.26 reboot
+ssh "root@$AURORA_INSTALL_HOST" reboot
 ```
 
 批准脚本检查父磁盘、分区号、PARTUUID、原文件系统 UUID 及未挂载状态，两项都通过后才擦除签名。

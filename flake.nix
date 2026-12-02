@@ -25,6 +25,10 @@
       flake = false;
     };
     computer-use.url = "github:lihaoze123/niri-computer-use";
+    uu-remote-linux = {
+      url = "github:VallierDev/uu-remote-linux/v0.2.72";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
     # Pin the desktop source while sharing the computer-use backend package set.
     codex-desktop = {
       url = "github:ilysenko/codex-desktop-linux/6175ccd9c64857e1cf7105a86ca788c29e107d99";
@@ -44,18 +48,23 @@
       pkgs = import nixpkgs { inherit system; config.allowUnfree = true; };
       host = nixpkgs.lib.nixosSystem {
         inherit system;
-        specialArgs = { inherit inputs; };
+        specialArgs = { inherit inputs; useAuroraLocalHardware = true; };
         modules = [ ./hosts/aurora ];
       };
       laptop = nixpkgs.lib.nixosSystem {
         inherit system;
         specialArgs = { inherit inputs; };
-        modules = [ ./hosts/laptop ];
+        modules = [ ./hosts/laptop inputs.uu-remote-linux.nixosModules.default ];
       };
-      preview = host.extendModules { modules = [ ./tests/preview.nix ]; };
+      preview = host.extendModules {
+        specialArgs.useAuroraLocalHardware = false;
+        modules = [ ./tests/preview.nix ];
+      };
       partitionTestHost = host.extendModules {
+        specialArgs.useAuroraLocalHardware = false;
         modules = [{
           my.machine = {
+            installationReady = true;
             diskDevice = nixpkgs.lib.mkForce "/dev/vdb";
             efiDevice = nixpkgs.lib.mkForce "/dev/vdb9";
             rootDevice = nixpkgs.lib.mkForce "/dev/vdb10";

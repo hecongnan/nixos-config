@@ -1,0 +1,5 @@
+{ ... }:
+{
+  # Restore this machine's display module together with any local EDID files.
+  # A machine without a verified EDID or display workaround can leave this empty.
+}

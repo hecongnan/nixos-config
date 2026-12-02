@@ -27,9 +27,31 @@ check_partition() {
   fi
 }
 
+# Keep the original target-identity checks, with their data stored locally.
+targets_file=$(dirname -- "${BASH_SOURCE[0]}")/../hosts/aurora/local/legacy-partitions.txt
+if [ ! -r "$targets_file" ]; then
+  echo 'Restore hosts/aurora/local/legacy-partitions.txt before using this legacy tool.' >&2
+  exit 2
+fi
+mapfile -t targets < "$targets_file"
+if [ "${#targets[@]}" -ne 2 ]; then
+  echo 'Expected an EFI row and a root row in legacy-partitions.txt.' >&2
+  exit 2
+fi
+read -r efi_number efi_guid efi_uuid efi_extra <<< "${targets[0]}"
+read -r root_number root_guid root_uuid root_extra <<< "${targets[1]}"
+long_uuid='^[[:xdigit:]]{8}(-[[:xdigit:]]{4}){3}-[[:xdigit:]]{12}$'
+if [[ ! $efi_number =~ ^[1-9][0-9]*$ || ! $root_number =~ ^[1-9][0-9]*$ ||
+      ! $efi_guid =~ $long_uuid || ! $root_guid =~ $long_uuid ||
+      ! $efi_uuid =~ ^[[:xdigit:]]{4}-[[:xdigit:]]{4}$ || ! $root_uuid =~ $long_uuid ||
+      -n $efi_extra || -n $root_extra ]]; then
+  echo 'Invalid target identifiers in legacy-partitions.txt.' >&2
+  exit 2
+fi
+
 # Validate BOTH targets before changing either. Refuse any disk/partition drift
 # and any filesystem other than the original, explicitly approved Arch install.
-check_partition "$efi" 9 82583d67-296c-4c37-a6b6-976a4cbbe812 5464-55C8
-check_partition "$root_partition" 10 f63cafe7-af68-48d7-a02e-c021f166bbf0 12860093-9471-4933-b960-acc7f8a23823
+check_partition "$efi" "$efi_number" "$efi_guid" "$efi_uuid"
+check_partition "$root_partition" "$root_number" "$root_guid" "$root_uuid"
 printf 'Clearing approved Arch filesystem signatures only: %s %s\n' "$efi" "$root_partition"
 wipefs --all --force -- "$efi" "$root_partition"
