@@ -40,6 +40,16 @@ ExecStart 的 `--config` 也应指向同一补丁界面。还需检查本次启�
 
 升级 DMS 时检查本地 QML 补丁是否仍覆盖全部托盘激活路径。更新 Python 脚本时修改 flake.nix 中固定的独立补丁提交并更新 flake.lock。先构建验证再部署。
 
+主动更新 Aurora 时，在仓库根目录运行以下命令。
+
+```bash
+python3 scripts/update-software.py switch
+```
+
+脚本从当前 Git 提交创建临时工作树，更新 `nixpkgs`、`home-manager` 和 DMS 正式版，刷新 DMS CLI 包哈希，并把现有 QML 补丁三方合并到新版源码。它使用本机 `local/` 构建，成功后把软件版本和补丁变更写回工作区，再切换到新版系统。
+
+使用 `python3 scripts/update-software.py build` 可先构建和审查变更，再用 `sudo nixos-rebuild switch --flake "path:$PWD#aurora" --no-write-lock-file` 部署已验证的版本。补丁冲突或构建失败时，脚本保留原有版本与补丁。可用 `--skip-dms` 单独更新 `nixpkgs` 和 `home-manager`。Python 辅助脚本和其他单独固定的软件版本由各自的流程维护。部署后仍需点测托盘聚焦和 FlClash 窗口恢复。
+
 ## 验证
 
 2026-10-26 已完成完整系统构建及切换，并核对当前进程实际加载补丁版界面。
