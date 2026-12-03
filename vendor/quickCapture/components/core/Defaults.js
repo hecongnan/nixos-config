@@ -1,6 +1,7 @@
 .pragma library
 
 const values = {
+    leftClickAction: "popout",
     middleClickAction: "region",
     rightClickAction: "clipboard",
     menuRightClickAction: "copy",
@@ -29,6 +30,7 @@ const values = {
     audioCodec: "opus",
     recordingStatusLocation: "auto",
     showPillBorder: false,
+    dimUnfocusedRecordingPill: false,
     blinkRecordDot: true,
     showRecordingDot: true,
     showRecordingTimer: true,
@@ -71,7 +73,7 @@ const values = {
     textCornerRadius: 12,
     roundHighlighter: false,
     stampOuterRing: false,
-    penAutoClose: true,
+    penAutoClose: false,
     backgroundAutoApply: false,
     backgroundDefaultMode: "solid",
     backgroundImageFolder: "~/Pictures/Wallpaper",

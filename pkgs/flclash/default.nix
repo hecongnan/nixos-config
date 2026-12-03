@@ -19,10 +19,10 @@
 }:
 stdenv.mkDerivation {
   pname = "flclash-bin";
-  version = "0.9.3";
+  version = "0.9.5";
   src = fetchurl {
-    url = "https://github.com/chen08209/FlClash/releases/download/v0.9.3/FlClash-0.9.3-linux-amd64.deb";
-    hash = "sha256-QGQlQym7OcYonHQ+FuVyauVrWFPobZ+I4BReKvAyNRs=";
+    url = "https://github.com/concord-net/FlClash/releases/download/v0.9.5/FlClash-0.9.5-linux-amd64.deb";
+    hash = "sha256-Ng/ujhLTQ00Znnc/o0lNBkaVu7a2bz0QvsUDAXMj/9g=";
   };
   nativeBuildInputs = [ dpkg autoPatchelfHook makeWrapper ];
   buildInputs = [
@@ -73,7 +73,7 @@ stdenv.mkDerivation {
   '';
   meta = {
     description = "FlClash desktop client with its matching Linux TUN helper";
-    homepage = "https://github.com/chen08209/FlClash";
+    homepage = "https://github.com/concord-net/FlClash";
     license = lib.licenses.gpl3Plus;
     platforms = [ "x86_64-linux" ];
     mainProgram = "FlClash";

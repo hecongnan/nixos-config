@@ -461,13 +461,8 @@ MouseArea {
      * @returns {number} Intensity multiplier.
      */
     function getIntensityMultiplier(tool) {
-        if (tool === "text" || tool === "pixelate")
-            return 2;
-        if (tool === "spotlight")
-            return 5;
-        if (tool === "callout")
-            return 10;
-        return 1;
+        const meta = Constants.getToolMeta(tool);
+        return meta.step !== undefined ? meta.step : 1;
     }
 
     onPositionChanged: mouse => {
@@ -709,9 +704,11 @@ MouseArea {
                     window.backgroundColorPickingSlot = "none";
                     window.currentTool = "background";
                 } else {
-                    const hexStr = window.formatHexColor(pickedColor).toUpperCase();
+                    const hexStr = Helpers.formatHexColor(pickedColor).toUpperCase();
                     if (window.colorPickerMode === "copy") {
-                        Proc.runCommand("quickCapture.copyColor", [Proc.dmsBin, "cl", "copy", hexStr]);
+                        DMSService.sendRequest("clipboard.copy", {
+                            text: hexStr
+                        });
                         ToastService.showInfo(I18n.trFor("quickCapture", "Color %1 copied").arg(hexStr));
                     } else {
                         window.updateColorSlot(window.activeColorSlotIndex, pickedColor);

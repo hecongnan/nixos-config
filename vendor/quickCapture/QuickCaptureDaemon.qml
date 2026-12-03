@@ -23,7 +23,9 @@ PluginComponent {
     readonly property alias actions: captureActions
     readonly property bool isRecording: recorder.isRecording
     readonly property bool isAnnotating: modal.shouldBeVisible
-    readonly property bool isMenuOpen: menuModal.shouldBeVisible
+    readonly property bool isMenuOpen: menuModal.shouldBeVisible || compactToolbar.shouldBeVisible
+    readonly property string leftClickAction: Defaults.get(pluginData, "leftClickAction")
+    readonly property bool useCompactBottomToolbar: leftClickAction === "compactToolbar"
     readonly property var allowedModes: ["region", "window", "full", "output", "all", "last", "scroll"]
     readonly property int captureTimeoutMs: 60000
     readonly property int scrollCaptureTimeoutMs: 120000
@@ -117,6 +119,15 @@ PluginComponent {
             return;
         }
         recorder.startRecording(mode || "screen", geometry || "");
+    }
+
+    function toggleRecording(mode) {
+        if (recorder.isRecording) {
+            recorder.stopRecording();
+            return "STOPPED";
+        }
+        root.record(mode, "", false);
+        return "STARTED";
     }
 
     function openFolder(kind) {
@@ -348,7 +359,29 @@ PluginComponent {
         historyModal.open();
     }
 
+    function openCompactToolbar() {
+        compactToolbar.open();
+    }
+
+    function closeCompactToolbar() {
+        if (compactToolbar.shouldBeVisible)
+            compactToolbar.dismiss();
+    }
+
+    function toggleCompactToolbar(): string {
+        if (compactToolbar.shouldBeVisible) {
+            compactToolbar.dismiss();
+            return "CLOSED";
+        }
+        compactToolbar.open();
+        return "OPENED";
+    }
+
     function openMenu() {
+        if (root.useCompactBottomToolbar) {
+            openCompactToolbar();
+            return;
+        }
         if (root.isRecording && root.widgetMode !== "video")
             root.widgetMode = "video";
         menuModal.targetScreen = CompositorService.getFocusedScreen() ?? Quickshell.screens[0] ?? null;
@@ -357,6 +390,7 @@ PluginComponent {
     }
 
     function closeMenu() {
+        closeCompactToolbar();
         if (menuModal && typeof menuModal.instantClose === "function") {
             menuModal.instantClose();
         } else {
@@ -365,6 +399,8 @@ PluginComponent {
     }
 
     function toggleMenu() {
+        if (root.useCompactBottomToolbar)
+            return toggleCompactToolbar();
         if (menuModal.shouldBeVisible) {
             closeMenu();
             return "CLOSED";
@@ -383,6 +419,10 @@ PluginComponent {
 
         function toggle(): string {
             return root.toggleMenu();
+        }
+
+        function compactToolbar(): string {
+            return root.toggleCompactToolbar();
         }
 
         function menu(): string {
@@ -412,6 +452,7 @@ PluginComponent {
         function close(): string {
             modal.close();
             menuModal.close();
+            compactToolbar.dismiss();
             return "SUCCESS";
         }
 
@@ -420,7 +461,12 @@ PluginComponent {
             return "SUCCESS";
         }
 
-        function recordStart(mode: string, geometry: string): string {
+        function recordStart(mode: string): string {
+            root.record(mode, "", false);
+            return "SUCCESS";
+        }
+
+        function recordStartWithGeometry(mode: string, geometry: string): string {
             root.record(mode, geometry, false);
             return "SUCCESS";
         }
@@ -440,13 +486,12 @@ PluginComponent {
             return "SUCCESS";
         }
 
-        function recordToggle(mode: string): string {
-            if (recorder.isRecording) {
-                recorder.stopRecording();
-                return "STOPPED";
-            }
-            root.record(mode, "", false);
-            return "STARTED";
+        function recordToggle(): string {
+            return root.toggleRecording("screen");
+        }
+
+        function recordToggleMode(mode: string): string {
+            return root.toggleRecording(mode);
         }
 
         function recordStatus(): string {
@@ -518,7 +563,6 @@ PluginComponent {
         id: fileBrowserModal
         property string captureAction: "edit"
         browserTitle: I18n.trFor("quickCapture", "Select Image to Annotate")
-        browserIcon: "image"
         fileExtensions: ["*.png", "*.jpg", "*.jpeg", "*.webp", "*.bmp"]
         onFileSelected: path => {
             root.loadImageFromUri(path, fileBrowserModal.captureAction);
@@ -580,6 +624,11 @@ PluginComponent {
     }
 
     FloatingRecordingPill {
+        daemon: root
+    }
+
+    CompactCaptureToolbar {
+        id: compactToolbar
         daemon: root
     }
 }

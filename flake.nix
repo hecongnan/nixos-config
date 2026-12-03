@@ -31,7 +31,7 @@
     };
     # Pin the desktop source while sharing the computer-use backend package set.
     codex-desktop = {
-      url = "github:ilysenko/codex-desktop-linux/6175ccd9c64857e1cf7105a86ca788c29e107d99";
+      url = "github:ilysenko/codex-desktop-linux/ec0c9a5d790f7c87154ad19c732bdfdcfc8cd98d";
       inputs.nixpkgs.follows = "computer-use/codex-desktop-linux/nixpkgs";
       inputs.flake-utils.follows = "computer-use/codex-desktop-linux/flake-utils";
     };
