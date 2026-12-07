@@ -58,7 +58,11 @@ stdenv.mkDerivation {
     cp -r usr/share/. "$out/share/"
     substituteInPlace "$out/share/applications/FlClash.desktop" \
       --replace-fail 'Exec=FlClash %U' "Exec=$out/bin/FlClash %U"
+    # Flutter 3.50's Wayland subsurface renderer deadlocks when a tiling
+    # compositor resizes the window, so launch through Xwayland everywhere
+    # (service, desktop entry and CLI). Remove once Flutter 3.50.2+ ships.
     makeWrapper "$out/opt/FlClash/FlClash" "$out/bin/FlClash" \
+      --set GDK_BACKEND x11 \
       --prefix LD_LIBRARY_PATH : "$out/opt/FlClash/lib:${lib.makeLibraryPath [ libGL libsecret keybinder3 libayatana-appindicator ]}"
     # Verify the privileged helper will still accept the bundled Core.
     expected=$(sed -n 's/.*"coreSha256":"\([^"]*\)".*/\1/p' "$out/opt/FlClash/manifest.json")

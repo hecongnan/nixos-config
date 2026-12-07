@@ -18,9 +18,24 @@ let
   trayFocusShell = "${dmsPackage}/share/quickshell/dms";
   trayFocus = pkgs.writeShellApplication {
     name = "dms-focus-tray-window";
-    runtimeInputs = [ pkgs.python3 pkgs.niri pkgs.systemd ];
+    runtimeInputs = [ pkgs.python3 pkgs.niri pkgs.systemd pkgs.jq ];
     text = ''
-      exec python3 ${inputs.dms-tray-focus}/focus-tray-window.py "$@"
+      if python3 ${inputs.dms-tray-focus}/focus-tray-window.py "$@"; then
+        exit 0
+      fi
+      # niri reports the Xwayland server's PID for X11 windows, so the upstream
+      # PID match misses apps running through Xwayland (e.g. FlClash). Fall back
+      # to the tray item id, which matches the window title.
+      name="''${1:-}"
+      id=$(niri msg -j windows |
+        jq -r --arg name "$name" '
+          first(.[] | select(((.title // "") | ascii_downcase) == ($name | ascii_downcase)) | .id)
+          // empty
+        ') || id=
+      if [ -n "$id" ]; then
+        exec niri msg action focus-window --id "$id"
+      fi
+      exit 1
     '';
   };
   randomWallpaper = pkgs.writeShellApplication {
