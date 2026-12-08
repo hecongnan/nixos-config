@@ -125,9 +125,8 @@ in
   services.swayidle = {
     enable = true;
     timeouts = [
+      # Lock after 5 minutes, but keep the displays powered on.
       { timeout = 300; command = "${dmsPackage}/bin/dms ipc call lock lock"; }
-      { timeout = 600; command = "${pkgs.niri}/bin/niri msg action power-off-monitors";
-        resumeCommand = "${pkgs.niri}/bin/niri msg action power-on-monitors"; }
     ];
     events = {
       before-sleep = "${dmsPackage}/bin/dms ipc call lock lock";
