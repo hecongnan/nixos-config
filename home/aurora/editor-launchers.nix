@@ -55,7 +55,7 @@ let
   codex = pkgs.callPackage ../../pkgs/codex-cli { };
 in
 {
-  home.packages = [ code codex pkgs.jetbrains-mono ];
+  home.packages = [ code codex pkgs.bubblewrap pkgs.jetbrains-mono ];
   programs.vscode = {
     enable = true;
     mutableExtensionsDir = true;
