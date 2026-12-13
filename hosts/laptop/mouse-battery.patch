@@ -1,0 +1,50 @@
+--- read-logitech-battery.sh
++++ read-logitech-battery.sh
+@@ -5,6 +5,17 @@
+ export LC_ALL=C
+ umask 077
+ 
++# Keep this background query off the performance cores where possible.
++# Only this script and its children inherit the lower priority and affinity.
++if command -v renice >/dev/null; then
++    renice -n 10 -p "$$" >/dev/null 2>&1 || :
++fi
++if [[ -r /sys/bus/event_source/devices/cpu_atom/cpus ]] &&
++    IFS= read -r efficient_cpus < /sys/bus/event_source/devices/cpu_atom/cpus &&
++    [[ "$efficient_cpus" =~ ^[0-9,-]+$ ]] && command -v taskset >/dev/null; then
++    taskset -pc "$efficient_cpus" "$$" >/dev/null 2>&1 || :
++fi
++
+ cache_dir="${XDG_STATE_HOME:-$HOME/.local/state}/dms/mouseBattery"
+ cache_file="$cache_dir/logitech-c547-percentage"
+ 
+@@ -38,6 +49,19 @@
+         printf 'cached %s\n' "$cached"
+     fi
+ 
++    # Two widgets can poll the same receiver together. Share only a successful,
++    # recent result for this HID instance, under the existing per-user lock.
++    recent=""
++    if [[ -n ${XDG_RUNTIME_DIR:-} ]]; then
++        recent="$XDG_RUNTIME_DIR/dux-logitech-c547-battery.last"
++        if [[ -r "$recent" ]] && read -r stamp node level < "$recent" &&
++            [[ "$stamp" =~ ^[0-9]{1,11}$ && "$node" == "$sys_node" ]] &&
++            valid_percentage "$level" && (( EPOCHSECONDS >= 10#$stamp && EPOCHSECONDS - 10#$stamp < 15 )); then
++            printf 'current %s\n' "$level"
++            exit 0
++        fi
++    fi
++
+     if [[ -r "$device" && -w "$device" ]] && output=$(timeout 20 "$solaar" -D "$device" show mouse 2>/dev/null); then
+         percentage=$(awk '$1 == "Battery:" && match($2, /^[0-9]+%/) {
+             percentage = substr($2, 1, RLENGTH - 1) + 0
+@@ -45,6 +69,9 @@
+         } END { if (found) print percentage }' <<< "$output")
+         if valid_percentage "$percentage"; then
+             printf 'current %s\n' "$percentage"
++            if [[ -n "$recent" ]]; then
++                printf '%s %s %s\n' "$EPOCHSECONDS" "$sys_node" "$percentage" > "$recent" || :
++            fi
+             if [[ "$percentage" != "$cached" ]]; then
+                 save_percentage "$percentage" || true
+             fi
