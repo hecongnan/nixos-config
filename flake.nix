@@ -3,6 +3,8 @@
 
   inputs = {
     nixpkgs.url = "https://channels.nixos.org/nixos-unstable/nixexprs.tar.zst";
+    # Update selected user applications independently of the system package set.
+    nixpkgs-apps.url = "https://channels.nixos.org/nixos-unstable/nixexprs.tar.zst";
     home-manager = {
       url = "github:nix-community/home-manager";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -28,12 +30,6 @@
     uu-remote-linux = {
       url = "github:VallierDev/uu-remote-linux/v0.2.72";
       inputs.nixpkgs.follows = "nixpkgs";
-    };
-    # Pin the desktop source while sharing the computer-use backend package set.
-    codex-desktop = {
-      url = "github:ilysenko/codex-desktop-linux/ec0c9a5d790f7c87154ad19c732bdfdcfc8cd98d";
-      inputs.nixpkgs.follows = "computer-use/codex-desktop-linux/nixpkgs";
-      inputs.flake-utils.follows = "computer-use/codex-desktop-linux/flake-utils";
     };
   };
 

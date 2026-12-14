@@ -1,11 +1,15 @@
-{ config, lib, pkgs, osConfig, ... }:
+{ config, lib, pkgs, appPkgs, inputs, osConfig, ... }:
 {
   imports = [ ./desktop.nix ./input.nix ./shell.nix ./flclash.nix ./editor-launchers.nix ./eclipse.nix ];
+  _module.args.appPkgs = import inputs.nixpkgs-apps {
+    system = pkgs.stdenv.hostPlatform.system;
+    config.allowUnfree = true;
+  };
   home = {
     username = osConfig.my.machine.username;
     homeDirectory = "/home/${osConfig.my.machine.username}";
     stateVersion = "26.05";
-    packages = import ./packages.nix { inherit lib pkgs osConfig; };
+    packages = import ./packages.nix { inherit lib pkgs appPkgs osConfig; };
   };
   xdg.enable = true;
   xdg.userDirs = { enable = true; createDirectories = true; };

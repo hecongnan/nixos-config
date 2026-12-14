@@ -1,4 +1,4 @@
-{ config, lib, pkgs, inputs, osConfig, ... }:
+{ config, lib, pkgs, appPkgs, inputs, osConfig, ... }:
 let
   initializeNvim = pkgs.writeShellApplication {
     name = "initialize-aurora-nvim";
@@ -236,10 +236,15 @@ in
       };
     };
   };
-  programs.zoxide = { enable = true; enableFishIntegration = true; };
+  programs.zoxide = {
+    enable = true;
+    enableFishIntegration = true;
+    package = appPkgs.zoxide;
+  };
   programs.atuin = {
     enable = true;
     enableFishIntegration = true;
+    package = appPkgs.atuin;
     flags = [ "--disable-up-arrow" ];
     settings = { auto_sync = false; update_check = false; enter_accept = false; };
   };
@@ -251,7 +256,7 @@ in
     enable = true;
     # The wrapper subtracts 1 from this priority, giving the HM package 5.
     # Keep the original profile Neovim (priority 4) as the selected nvim command.
-    package = lib.setPrio 6 pkgs.neovim-unwrapped;
+    package = lib.setPrio 6 appPkgs.neovim-unwrapped;
     # HM's provider initialization must not own the user's writable init.lua.
     sideloadInitLua = true;
     withNodeJs = false;

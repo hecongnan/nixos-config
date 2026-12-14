@@ -1,4 +1,4 @@
-{ config, lib, pkgs, ... }:
+{ config, lib, pkgs, appPkgs, ... }:
 let
   vscodeAssets = ../../assets/vscode;
   laptopSettings = builtins.fromJSON (builtins.readFile (vscodeAssets + "/settings.json"));
@@ -29,7 +29,7 @@ let
   };
   restoreExtensions = pkgs.writeShellApplication {
     name = "restore-vscode-extensions";
-    runtimeInputs = [ pkgs.vscode pkgs.gnugrep ];
+    runtimeInputs = [ appPkgs.vscode pkgs.gnugrep ];
     text = ''
       installed=$(code --list-extensions)
       pending=()
@@ -48,7 +48,7 @@ let
     text = ''
       ${pkgs.systemd}/bin/systemctl --user start --no-block aurora-vscode-extensions.service || true
       exec ${pkgs.coreutils}/bin/env -u NIXOS_OZONE_WL \
-        ${pkgs.vscode}/bin/code --ozone-platform=x11 --disable-gpu "$@"
+      ${appPkgs.vscode}/bin/code --ozone-platform=x11 --disable-gpu "$@"
     '';
   };
   desktopCode = "${pkgs.systemd}/bin/systemd-run --user --quiet --collect --same-dir --property=ExitType=cgroup -- ${lib.getExe code}";
@@ -58,6 +58,7 @@ in
   home.packages = [ code codex pkgs.bubblewrap pkgs.jetbrains-mono ];
   programs.vscode = {
     enable = true;
+    package = appPkgs.vscode;
     mutableExtensionsDir = true;
     profiles.default = {
       mutableUserSettings = true;

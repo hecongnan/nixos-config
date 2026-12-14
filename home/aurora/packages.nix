@@ -1,6 +1,7 @@
 # Return the package list to keep its original position in Home Manager merging.
-{ lib, pkgs, osConfig }:
+{ lib, pkgs, appPkgs, osConfig }:
 let
+  inherit (appPkgs) antigravity-hub fastfetch google-chrome gpu-screen-recorder microsoft-edge neovim;
   agy = pkgs.antigravity-cli.overrideAttrs (previous: {
     nativeBuildInputs = previous.nativeBuildInputs ++ [ pkgs.makeWrapper ];
     postFixup = (previous.postFixup or "") + ''

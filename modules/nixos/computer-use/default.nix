@@ -1,4 +1,4 @@
-{ config, lib, pkgs, inputs, ... }:
+{ config, lib, inputs, ... }:
 {
   imports = [ inputs.computer-use.nixosModules.default ];
 
@@ -6,10 +6,6 @@
     programs.codexComputerUse = {
       enable = true;
       users = [ config.my.machine.username ];
-      package = import ./codex-desktop.nix {
-        inherit inputs;
-        system = pkgs.stdenv.hostPlatform.system;
-      };
     };
 
     nix.settings = {
