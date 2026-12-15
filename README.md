@@ -125,17 +125,26 @@ sudo nixos-rebuild switch --flake "path:$PWD#aurora" --no-write-lock-file
 
 ## 更新 Flake
 
-依赖升级应是独立变更，保持工作区干净。仅在决定升级后手动执行，例如：
+更新应用快照时，可以同时更新 Edge、Antigravity CLI、Antigravity Hub、QQ、Codex CLI 的发布包锁，以及 Quick Capture 的插件快照。
+
+```bash
+python3 scripts/update-applications.py --check
+python3 scripts/update-applications.py
+git status --short
+git diff -- flake.lock pkgs/application-sources.lock.json assets/desktop-state/dms-plugins.lock.json
+```
+
+命令默认刷新 `nixpkgs-apps`。可以指定输入，例如 `python3 scripts/update-applications.py nixpkgs-apps computer-use`，也可以用 `--all-inputs` 刷新全部 Flake 输入。脚本在临时目录解析锁文件并准备软件来源，确认候选版本后一次写回。它保留较新的本地版本，只采用上游稳定发布。准备失败时可直接修正问题后重跑，原有版本锁和插件仍可用于构建。运行 `--check` 可预览软件和 Flake 输入的变化。
+
+只更新 Flake 输入时，可继续直接使用 Nix 命令。例如，更新系统依赖并在笔记本上验证构建：
 
 ```bash
 nix flake update nixpkgs home-manager
 git diff -- flake.lock
-nixos-rebuild build --flake "path:$PWD#aurora" --no-write-lock-file
+nixos-rebuild build --flake "path:$PWD#laptop" --no-write-lock-file
 ```
 
-不指定输入的 `nix flake update` 会更新全部输入。computer-use 使用独立依赖与兼容补丁，
-升级前分别检查；不要为统一依赖而强制合并。本次没有更新 `flake.nix` 或 `flake.lock`。
-升级软件时也不修改两个 stateVersion。
+不指定输入的 `nix flake update` 会更新全部输入。computer-use 使用独立依赖，升级后单独检查桌面与 niri 集成。软件版本由锁文件和包定义控制，两个 `stateVersion` 记录数据兼容版本。
 
 ## 回滚
 

@@ -1,12 +1,12 @@
 # Official standalone package: includes the CLI, code-mode host and resources.
 { lib, stdenvNoCC, fetchurl, zstd }:
+let
+  source = (lib.importJSON ../application-sources.lock.json).codex-cli;
+in
 stdenvNoCC.mkDerivation {
   pname = "codex-cli";
-  version = "0.177.4";
-  src = fetchurl {
-    url = "https://github.com/openai/codex/releases/download/rust-v0.177.4/codex-package-x86_64-unknown-linux-musl.tar.zst";
-    hash = "sha256-2ufKR/nNKDXE5tfI+E2Pnc82M7Ti9V93KXxA13CM1ls=";
-  };
+  inherit (source) version;
+  src = fetchurl source.src;
   nativeBuildInputs = [ zstd ];
   sourceRoot = ".";
   dontConfigure = true;
