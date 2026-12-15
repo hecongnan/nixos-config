@@ -11,6 +11,7 @@ in
   imports = [
     ../../modules/nixos/docker.nix
   ] ++ lib.optionals hasLocalModules localModules ++ [
+    ./gpu.nix
     ./power.nix
     ../../modules/nixos
   ];
