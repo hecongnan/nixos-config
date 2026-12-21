@@ -4,6 +4,9 @@ pkgs.runCommand "flclash-native-library-loading"
   nativeBuildInputs = [ pkgs.stdenv.cc ];
 }
   ''
+    test -x ${flclash}/opt/FlClash/FlClashHelperService
+    grep -Fx 'Exec=${flclash}/bin/FlClash %U' ${flclash}/share/applications/FlClash.desktop
+    test ! -e ${flclash}/share/applications/com.follow.clash.desktop
     cat > check-loader.c <<'EOF'
     #define _GNU_SOURCE
     #include <dlfcn.h>

@@ -54,7 +54,12 @@ stdenv.mkDerivation {
     # Keeping it would introduce an unused full JVM solely for autoPatchelf.
     rm "$out/opt/FlClash/lib/libdartjni.so"
     cp -r usr/share/. "$out/share/"
-    substituteInPlace "$out/share/applications/FlClash.desktop" \
+    # Keep a single desktop ID matching the Home Manager launcher.
+    apps="$out/share/applications"
+    if [ -f "$apps/com.follow.clash.desktop" ]; then
+      mv "$apps/com.follow.clash.desktop" "$apps/FlClash.desktop"
+    fi
+    substituteInPlace "$apps/FlClash.desktop" \
       --replace-fail 'Exec=FlClash %U' "Exec=$out/bin/FlClash %U"
     # Flutter 3.50's Wayland subsurface renderer deadlocks when a tiling
     # compositor resizes the window, so launch through Xwayland everywhere
