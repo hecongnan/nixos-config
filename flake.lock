@@ -3,11 +3,11 @@
     "app-sources": {
       "flake": false,
       "locked": {
-        "lastModified": 1797841351,
-        "narHash": "sha256-fEo7UjoswRJmgSfj44t7eBbezQzGYo9q14JXWFMUTAs=",
+        "lastModified": 1797841648,
+        "narHash": "sha256-0YVbhWiO8yyKGfhbUfnyjuc9dZjazZqjvVoaU+c/BUM=",
         "owner": "hecongnan",
         "repo": "nixos-config",
-        "rev": "cd7462b311c7c6ba39b4a4c71386dbcfe7ca300b",
+        "rev": "bff9c9a994bcbf2baa405281da617cc727caeccb",
         "type": "github"
       },
       "original": {
