@@ -145,6 +145,25 @@ def qq_release():
     return {"version": f"{release['version']}-{release['updateDate']}", "src": {"url": url}}
 
 
+def flclash_release():
+    release = github("repos/concord-net/FlClash/releases/latest")
+    tag = release["tag_name"]
+    if release["draft"] or release["prerelease"] or not re.fullmatch(r"v[0-9]+(?:\.[0-9]+){2}", tag):
+        raise ValueError("Unexpected FlClash stable release")
+    version = tag[1:]
+    name = f"FlClash-{version}-linux-amd64.deb"
+    url = f"https://github.com/concord-net/FlClash/releases/download/{tag}/{name}"
+    asset = next((item for item in release["assets"] if item["name"] == name), None)
+    if not asset or asset["browser_download_url"] != url:
+        raise ValueError("Missing official FlClash Linux amd64 Debian package")
+    digest = asset.get("digest") or ""
+    if not digest.startswith("sha256:"):
+        raise ValueError("FlClash Linux package lacks a SHA-256 digest")
+    return {"version": version, "src": {
+        "url": url, "hash": integrity("sha256", digest.removeprefix("sha256:")),
+    }}
+
+
 def codex_release():
     release = github("repos/openai/codex/releases/latest")
     if release["prerelease"] or not release["tag_name"].startswith("rust-v"):
@@ -323,6 +342,7 @@ def refresh_sources(path, check):
         "antigravity-hub": antigravity_hub_release,
         "qq": qq_release,
         "codex-cli": codex_release,
+        "flclash": flclash_release,
     }
     with ThreadPoolExecutor() as executor:
         requests = {name: executor.submit(source) for name, source in sources.items()}

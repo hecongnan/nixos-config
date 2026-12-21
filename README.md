@@ -127,9 +127,11 @@ sudo nixos-rebuild switch --flake "path:$PWD#aurora" --no-write-lock-file
 
 在仓库根目录运行 `nix flake update` 更新全部输入。只更新桌面应用可用 `nix flake update nixpkgs-apps app-sources`。检查 `git diff -- flake.lock`，构建验证后将锁文件随配置提交。
 
-同仓库的独立分支 `app-sources` 保存 `sources.json`。GitHub Actions 每天北京时间 08:23 检查 Edge、Antigravity CLI、Antigravity Hub、QQ 和 Codex CLI 的稳定版，也可在 Actions → Update app sources 手动运行。仅当有更高版本时追加提交。工作流不改 main。本机通过 `nix flake update app-sources` 采用最近成功发布的快照。上游检查失败时查看 Actions 日志并重试。
+同仓库的独立分支 `app-sources` 保存 `sources.json`。GitHub Actions 每天北京时间 08:23 检查 Edge、Antigravity CLI、Antigravity Hub、QQ、Codex CLI 和 FlClash 的稳定版，也可在 Actions → Update app sources 手动运行。仅当有更高版本时追加提交。工作流不改 main。本机通过 `nix flake update app-sources` 采用最近成功发布的快照。上游检查失败时查看 Actions 日志并重试。
 
 若刚发布的快照尚未出现在本机，可运行 `nix flake update app-sources --refresh`。腾讯在不同地区返回的 QQ 版本可能有差异，工作流会保留较新版本。必要时可在本机对独立分支的干净副本运行 `python3 scripts/update-applications.py --sources /path/to/app-sources/sources.json`，检查差异后在该副本提交并推送。
+
+FlClash 仅采用官方稳定版 Linux amd64 DEB 和 GitHub 提供的 SHA-256。工作流会在 FlClash 来源变更时构建并检查原生库，失败则不发布本次快照。更新后可用 `nix build --no-link .#checks.x86_64-linux.flclash-loader` 检查打包与原生库加载。
 
 复现时检出对应的 main 提交，直接执行 `nixos-rebuild build --flake "path:$PWD#aurora" --no-update-lock-file`（笔记本用 `#laptop`），不要先更新输入。保留分支历史及重要构建闭包，避免厂商下架旧安装包导致无法重新下载。
 

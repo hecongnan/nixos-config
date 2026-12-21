@@ -77,7 +77,9 @@
       nixosConfigurations.laptop = laptop;
       # Only for --vm-test; never install this entry on a real target.
       nixosConfigurations.aurora-preview = preview;
-      packages.${system}.flclash = pkgs.callPackage ./pkgs/flclash { };
+      packages.${system}.flclash = pkgs.callPackage ./pkgs/flclash {
+        source = (nixpkgs.lib.importJSON "${inputs.app-sources}/sources.json").flclash;
+      };
       checks.${system} = {
         codex-cli-layout = import ./tests/codex-cli-layout.nix { inherit pkgs; source = (nixpkgs.lib.importJSON "${inputs.app-sources}/sources.json").codex-cli; };
         scratchpad = pkgs.runCommand "scratchpad-check" {

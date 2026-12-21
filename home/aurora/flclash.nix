@@ -1,6 +1,6 @@
-{ config, lib, pkgs, ... }:
+{ config, lib, pkgs, inputs, ... }:
 let
-  package = pkgs.callPackage ../../pkgs/flclash { };
+  package = inputs.self.packages.${pkgs.stdenv.hostPlatform.system}.flclash;
   initialPreferences = (pkgs.formats.json { }).generate "flclash-initial-preferences.json" {
     "flutter.config" = builtins.toJSON {
       appSettingProps = {

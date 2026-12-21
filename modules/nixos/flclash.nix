@@ -1,6 +1,6 @@
-{ config, pkgs, ... }:
+{ config, pkgs, inputs, ... }:
 let
-  package = pkgs.callPackage ../../pkgs/flclash { };
+  package = inputs.self.packages.${pkgs.stdenv.hostPlatform.system}.flclash;
   username = config.my.machine.username;
 in
 {

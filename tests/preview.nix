@@ -1,7 +1,7 @@
 # VM installation test only: retain the real Btrfs/disko configuration.
-{ config, lib, pkgs, ... }:
+{ config, lib, pkgs, inputs, ... }:
 let
-  flclash = pkgs.callPackage ../pkgs/flclash { };
+  flclash = inputs.self.packages.${pkgs.stdenv.hostPlatform.system}.flclash;
   rime = pkgs.fcitx5-rime.override { rimeDataPkgs = [ pkgs.rime-ice ]; };
 in
 {

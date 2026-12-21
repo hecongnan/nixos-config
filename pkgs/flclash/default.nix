@@ -1,5 +1,6 @@
 { lib
 , stdenv
+, source
 , fetchurl
 , dpkg
 , autoPatchelfHook
@@ -19,11 +20,8 @@
 }:
 stdenv.mkDerivation {
   pname = "flclash-bin";
-  version = "0.9.5";
-  src = fetchurl {
-    url = "https://github.com/concord-net/FlClash/releases/download/v0.9.5/FlClash-0.9.5-linux-amd64.deb";
-    hash = "sha256-Ng/ujhLTQ00Znnc/o0lNBkaVu7a2bz0QvsUDAXMj/9g=";
-  };
+  inherit (source) version;
+  src = fetchurl source.src;
   nativeBuildInputs = [ dpkg autoPatchelfHook makeWrapper ];
   buildInputs = [
     gtk3
