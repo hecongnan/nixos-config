@@ -42,5 +42,12 @@
       "url": "https://github.com/openai/codex/releases/download/rust-v0.179.0/codex-package-x86_64-unknown-linux-musl.tar.zst",
       "hash": "sha256-2vAqw0F3XH8IBI03Dqf2XXyfrqxPa4iCelz1vVen4ck="
     }
+  },
+  "flclash": {
+    "version": "0.9.5",
+    "src": {
+      "url": "https://github.com/concord-net/FlClash/releases/download/v0.9.5/FlClash-0.9.5-linux-amd64.deb",
+      "hash": "sha256-Ng/ujhLTQ00Znnc/o0lNBkaVu7a2bz0QvsUDAXMj/9g="
+    }
   }
 }
