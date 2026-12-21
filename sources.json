@@ -44,10 +44,10 @@
     }
   },
   "flclash": {
-    "version": "0.9.5",
+    "version": "0.9.7",
     "src": {
-      "url": "https://github.com/concord-net/FlClash/releases/download/v0.9.5/FlClash-0.9.5-linux-amd64.deb",
-      "hash": "sha256-Ng/ujhLTQ00Znnc/o0lNBkaVu7a2bz0QvsUDAXMj/9g="
+      "url": "https://github.com/concord-net/FlClash/releases/download/v0.9.7/FlClash-0.9.7-linux-amd64.deb",
+      "hash": "sha256-5Kb0Dnf9TYZTyYZ1AS8ikGAuivc73g9uN1DGLedAqZk="
     }
   }
 }
