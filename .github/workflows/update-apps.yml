@@ -1,0 +1,43 @@
+name: Update app sources
+on:
+  schedule:
+    - cron: '23 0 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-app-sources
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts
+      - name: Fetch previous snapshot
+        run: git clone --depth 1 --branch app-sources "https://github.com/$GITHUB_REPOSITORY.git" snapshot
+      - name: Check stable releases
+        run: |
+          for attempt in 1 2 3; do
+            python3 scripts/update-applications.py --sources snapshot/sources.json && exit 0
+            sleep 15
+          done
+          exit 1
+      - name: Publish changed snapshot
+        working-directory: snapshot
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git add -- sources.json
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m "Update stable application sources"
+          git -c credential.helper='!gh auth git-credential' push origin HEAD:refs/heads/app-sources

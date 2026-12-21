@@ -1,8 +1,8 @@
 # Return the package list to keep its original position in Home Manager merging.
-{ lib, pkgs, appPkgs, osConfig }:
+{ lib, pkgs, appPkgs, inputs, osConfig }:
 let
   inherit (appPkgs) fastfetch google-chrome gpu-screen-recorder neovim wechat;
-  sources = lib.importJSON ../../pkgs/application-sources.lock.json;
+  sources = lib.importJSON "${inputs.app-sources}/sources.json";
   edge = appPkgs.microsoft-edge.overrideAttrs (_: {
     inherit (sources.edge) version;
     src = appPkgs.fetchurl sources.edge.src;

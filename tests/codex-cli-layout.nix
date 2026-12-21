@@ -1,6 +1,6 @@
 # Exercise the actual install recipe with a small archive, without downloading
 # the release or pretending this is a functional test of the official binary.
-{ pkgs }:
+{ pkgs, source }:
 let
   fixture = pkgs.runCommand "codex-cli-layout-fixture.tar.zst" {
     nativeBuildInputs = [ pkgs.zstd ];
@@ -15,7 +15,7 @@ SH
     echo '{}' > package/codex-package.json
     tar --zstd -cf "$out" -C package .
   '';
-  package = (pkgs.callPackage ../pkgs/codex-cli { }).overrideAttrs (_: {
+  package = (pkgs.callPackage ../pkgs/codex-cli { inherit source; }).overrideAttrs (_: {
     src = fixture;
   });
 in

@@ -1,8 +1,5 @@
 # Official standalone package: includes the CLI, code-mode host and resources.
-{ lib, stdenvNoCC, fetchurl, zstd }:
-let
-  source = (lib.importJSON ../application-sources.lock.json).codex-cli;
-in
+{ lib, stdenvNoCC, fetchurl, zstd, source }:
 stdenvNoCC.mkDerivation {
   pname = "codex-cli";
   inherit (source) version;

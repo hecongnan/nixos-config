@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Refresh Nix inputs and the pinned desktop app sources."""
+"""Refresh a release manifest, or update Flake inputs and Quick Capture."""
 
 import argparse
 import base64
@@ -7,6 +7,7 @@ from concurrent.futures import ThreadPoolExecutor
 from contextlib import nullcontext
 import fcntl
 import gzip
+import hashlib
 import io
 import json
 from pathlib import Path, PurePosixPath
@@ -21,11 +22,10 @@ from urllib.request import Request, urlopen
 
 
 ROOT = Path(__file__).resolve().parents[1]
-APP_LOCK = Path("pkgs/application-sources.lock.json")
 PLUGIN_LOCK = Path("assets/desktop-state/dms-plugins.lock.json")
 PLUGIN = Path("vendor/quickCapture")
 VENDOR_README = Path("vendor/README.md")
-UPDATE_PATHS = (Path("flake.lock"), APP_LOCK, PLUGIN_LOCK, VENDOR_README, PLUGIN)
+UPDATE_PATHS = (Path("flake.lock"), PLUGIN_LOCK, VENDOR_README, PLUGIN)
 
 EDGE_REPO = "https://packages.microsoft.com/repos/edge"
 GOOGLE_RELEASES = "https://storage.googleapis.com/antigravity-public"
@@ -172,11 +172,20 @@ def quick_capture_release():
 
 
 def prefetch(name, url):
-    command = ["nix", "store", "prefetch-file", "--json", "--name", name, url]
-    result = subprocess.run(command, capture_output=True, text=True)
-    if result.returncode:
-        raise ValueError(f"Could not fetch or hash {name}")
-    return json.loads(result.stdout)["hash"]
+    digest = hashlib.sha256()
+    with urlopen(Request(url, headers={"User-Agent": "Mozilla/5.0"}), timeout=120) as response:
+        if urlparse(response.url).scheme != "https":
+            raise ValueError(f"Insecure redirect for {name}")
+        if not response.readable():
+            raise ValueError(f"Cannot read {name}")
+        magic = b"!<arch>\n" if name.endswith(".deb") else b"\x1f\x8b"
+        header = response.read(len(magic))
+        if header != magic:
+            raise ValueError(f"Unexpected download format for {name}")
+        digest.update(header)
+        for chunk in iter(lambda: response.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return integrity("sha256", digest.hexdigest())
 
 
 def fill_source_hash(name, candidate):
@@ -304,13 +313,8 @@ def newer(name, current, available):
     return False
 
 
-def update(work, inputs, check):
-    flake = load_json(work / "flake.lock")
-    unknown = set(inputs) - flake["nodes"][flake["root"]]["inputs"].keys()
-    if unknown:
-        raise ValueError(f"Unknown root Flake inputs: {', '.join(sorted(unknown))}")
-
-    lock = load_json(work / APP_LOCK)
+def refresh_sources(path, check):
+    lock = load_json(path)
     sources = {
         "edge": edge_release,
         "antigravity-cli": antigravity_cli_release,
@@ -320,15 +324,23 @@ def update(work, inputs, check):
     }
     with ThreadPoolExecutor() as executor:
         requests = {name: executor.submit(source) for name, source in sources.items()}
-        quick_capture = executor.submit(quick_capture_release)
         for name, request in requests.items():
             candidate = request.result()
             if newer(name, lock[name]["version"], candidate["version"]) and not check:
                 if name in ("antigravity-hub", "qq"):
                     fill_source_hash(name, candidate)
                 lock[name] = candidate
-        commit, plugin = quick_capture.result()
+    if not check:
+        write_json(path, lock)
 
+
+def update(work, inputs, check):
+    flake = load_json(work / "flake.lock")
+    unknown = set(inputs) - flake["nodes"][flake["root"]]["inputs"].keys()
+    if unknown:
+        raise ValueError(f"Unknown root Flake inputs: {', '.join(sorted(unknown))}")
+
+    commit, plugin = quick_capture_release()
     old_version = load_json(work / PLUGIN / "plugin.json")["version"]
     plugin_is_new = newer("Quick Capture", old_version, plugin["version"])
     subprocess.run(
@@ -340,7 +352,6 @@ def update(work, inputs, check):
     if check:
         print("Preview complete.")
         return
-    write_json(work / APP_LOCK, lock)
     if plugin_is_new:
         update_plugin(work, old_version, commit, plugin)
     apply_snapshot(work)
@@ -348,14 +359,19 @@ def update(work, inputs, check):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--sources", type=Path, help="only refresh the specified app-sources manifest")
     parser.add_argument("--check", action="store_true", help="preview updates without writing to the checkout")
     parser.add_argument("--all-inputs", action="store_true", help="refresh all Flake inputs")
     parser.add_argument("inputs", nargs="*",
-                        help="root Flake inputs to refresh (default: nixpkgs-apps)")
+                        help="root Flake inputs to refresh (default: nixpkgs-apps app-sources)")
     args = parser.parse_args()
+    if args.sources:
+        if args.inputs or args.all_inputs:
+            parser.error("--sources cannot be combined with Flake inputs")
+        return refresh_sources(args.sources, args.check)
     if args.all_inputs and args.inputs:
         parser.error("--all-inputs cannot be combined with named inputs")
-    inputs = [] if args.all_inputs else args.inputs or ["nixpkgs-apps"]
+    inputs = [] if args.all_inputs else args.inputs or ["nixpkgs-apps", "app-sources"]
     git_dir = git(ROOT, "rev-parse", "--absolute-git-dir", capture_output=True, text=True).stdout.strip()
     guard = nullcontext() if args.check else (Path(git_dir) / "update-applications.lock").open("a")
     with guard as lock, tempfile.TemporaryDirectory(prefix="aurora-applications-") as temp:

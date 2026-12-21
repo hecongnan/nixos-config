@@ -9,7 +9,7 @@
     username = osConfig.my.machine.username;
     homeDirectory = "/home/${osConfig.my.machine.username}";
     stateVersion = "26.05";
-    packages = import ./packages.nix { inherit lib pkgs appPkgs osConfig; };
+    packages = import ./packages.nix { inherit lib pkgs appPkgs inputs osConfig; };
   };
   xdg.enable = true;
   xdg.userDirs = { enable = true; createDirectories = true; };

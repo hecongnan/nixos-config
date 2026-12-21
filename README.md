@@ -125,16 +125,13 @@ sudo nixos-rebuild switch --flake "path:$PWD#aurora" --no-write-lock-file
 
 ## 更新 Flake
 
-更新应用快照时，可以同时更新 Edge、Antigravity CLI、Antigravity Hub、QQ、Codex CLI 的发布包锁，以及 Quick Capture 的插件快照。
+在仓库根目录运行 `nix flake update` 更新全部输入。只更新桌面应用可用 `nix flake update nixpkgs-apps app-sources`。检查 `git diff -- flake.lock`，构建验证后将锁文件随配置提交。
 
-```bash
-python3 scripts/update-applications.py --check
-python3 scripts/update-applications.py
-git status --short
-git diff -- flake.lock pkgs/application-sources.lock.json assets/desktop-state/dms-plugins.lock.json
-```
+同仓库的独立分支 `app-sources` 保存 `sources.json`。GitHub Actions 每天北京时间 08:23 检查 Edge、Antigravity CLI、Antigravity Hub、QQ 和 Codex CLI 的稳定版，也可在 Actions → Update app sources 手动运行。仅当有更高版本时追加提交。工作流不改 main。本机通过 `nix flake update app-sources` 采用最近成功发布的快照。上游检查失败时查看 Actions 日志并重试。
 
-命令默认刷新 `nixpkgs-apps`。可以指定输入，例如 `python3 scripts/update-applications.py nixpkgs-apps computer-use`，也可以用 `--all-inputs` 刷新全部 Flake 输入。脚本在临时目录解析锁文件并准备软件来源，确认候选版本后一次写回。它保留较新的本地版本，只采用上游稳定发布。准备失败时可直接修正问题后重跑，原有版本锁和插件仍可用于构建。运行 `--check` 可预览软件和 Flake 输入的变化。
+复现时检出对应的 main 提交，直接执行 `nixos-rebuild build --flake "path:$PWD#aurora" --no-update-lock-file`（笔记本用 `#laptop`），不要先更新输入。保留分支历史及重要构建闭包，避免厂商下架旧安装包导致无法重新下载。
+
+Quick Capture 仍在主分支 vendor 中独立维护。`python3 scripts/update-applications.py --check` 预览插件及应用输入更新，去掉 `--check` 写回，可用 `--all-inputs` 同时刷新所有输入。
 
 只更新 Flake 输入时，可继续直接使用 Nix 命令。例如，更新系统依赖并在笔记本上验证构建：
 

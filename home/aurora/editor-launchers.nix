@@ -1,4 +1,4 @@
-{ config, lib, pkgs, appPkgs, ... }:
+{ config, lib, pkgs, appPkgs, inputs, ... }:
 let
   vscodeAssets = ../../assets/vscode;
   laptopSettings = builtins.fromJSON (builtins.readFile (vscodeAssets + "/settings.json"));
@@ -52,7 +52,9 @@ let
     '';
   };
   desktopCode = "${pkgs.systemd}/bin/systemd-run --user --quiet --collect --same-dir --property=ExitType=cgroup -- ${lib.getExe code}";
-  codex = pkgs.callPackage ../../pkgs/codex-cli { };
+  codex = pkgs.callPackage ../../pkgs/codex-cli {
+    source = (lib.importJSON "${inputs.app-sources}/sources.json").codex-cli;
+  };
 in
 {
   home.packages = [ code codex pkgs.bubblewrap pkgs.jetbrains-mono ];

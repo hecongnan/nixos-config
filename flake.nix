@@ -5,6 +5,10 @@
     nixpkgs.url = "https://channels.nixos.org/nixos-unstable/nixexprs.tar.zst";
     # Update selected user applications independently of the system package set.
     nixpkgs-apps.url = "https://channels.nixos.org/nixos-unstable/nixexprs.tar.zst";
+    app-sources = {
+      url = "github:hecongnan/nixos-config/app-sources";
+      flake = false;
+    };
     home-manager = {
       url = "github:nix-community/home-manager";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -75,7 +79,7 @@
       nixosConfigurations.aurora-preview = preview;
       packages.${system}.flclash = pkgs.callPackage ./pkgs/flclash { };
       checks.${system} = {
-        codex-cli-layout = import ./tests/codex-cli-layout.nix { inherit pkgs; };
+        codex-cli-layout = import ./tests/codex-cli-layout.nix { inherit pkgs; source = (nixpkgs.lib.importJSON "${inputs.app-sources}/sources.json").codex-cli; };
         scratchpad = pkgs.runCommand "scratchpad-check" {
           nativeBuildInputs = [ pkgs.python3 ];
         } ''

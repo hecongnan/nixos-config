@@ -1,5 +1,22 @@
 {
   "nodes": {
+    "app-sources": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1797840274,
+        "narHash": "sha256-Ae7ywi+OOw6o27vlpZ/jqOkbPL1UjzBW3CR10rrsDhE=",
+        "owner": "hecongnan",
+        "repo": "nixos-config",
+        "rev": "7eaafc0652ae2ff058fbcef593f4f3bb2b26c7fb",
+        "type": "github"
+      },
+      "original": {
+        "owner": "hecongnan",
+        "ref": "app-sources",
+        "repo": "nixos-config",
+        "type": "github"
+      }
+    },
     "codex-desktop-current": {
       "inputs": {
         "flake-utils": [
@@ -308,6 +325,7 @@
     },
     "root": {
       "inputs": {
+        "app-sources": "app-sources",
         "computer-use": "computer-use",
         "disko": "disko",
         "dms": "dms",
