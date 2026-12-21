@@ -17,6 +17,7 @@ import subprocess
 import sys
 import tarfile
 import tempfile
+import time
 from urllib.parse import urlparse
 from urllib.request import Request, urlopen
 
@@ -132,7 +133,8 @@ def antigravity_hub_release():
 
 
 def qq_release():
-    data = download(QQ_CONFIG).decode()
+    # CDN edges can serve stale metadata for the unversioned URL.
+    data = download(f"{QQ_CONFIG}?t={int(time.time() * 1000)}").decode()
     prefix = re.search(r"\bvar params\s*=\s*", data)
     if not prefix:
         raise ValueError("QQ download configuration is missing its version data")
