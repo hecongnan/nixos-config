@@ -129,6 +129,8 @@ sudo nixos-rebuild switch --flake "path:$PWD#aurora" --no-write-lock-file
 
 同仓库的独立分支 `app-sources` 保存 `sources.json`。GitHub Actions 每天北京时间 08:23 检查 Edge、Antigravity CLI、Antigravity Hub、QQ 和 Codex CLI 的稳定版，也可在 Actions → Update app sources 手动运行。仅当有更高版本时追加提交。工作流不改 main。本机通过 `nix flake update app-sources` 采用最近成功发布的快照。上游检查失败时查看 Actions 日志并重试。
 
+若刚发布的快照尚未出现在本机，可运行 `nix flake update app-sources --refresh`。腾讯在不同地区返回的 QQ 版本可能有差异，工作流会保留较新版本。必要时可在本机对独立分支的干净副本运行 `python3 scripts/update-applications.py --sources /path/to/app-sources/sources.json`，检查差异后在该副本提交并推送。
+
 复现时检出对应的 main 提交，直接执行 `nixos-rebuild build --flake "path:$PWD#aurora" --no-update-lock-file`（笔记本用 `#laptop`），不要先更新输入。保留分支历史及重要构建闭包，避免厂商下架旧安装包导致无法重新下载。
 
 Quick Capture 仍在主分支 vendor 中独立维护。`python3 scripts/update-applications.py --check` 预览插件及应用输入更新，去掉 `--check` 写回，可用 `--all-inputs` 同时刷新所有输入。
