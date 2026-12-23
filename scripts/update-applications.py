@@ -110,6 +110,9 @@ def antigravity_cli_release():
         raise ValueError("Antigravity CLI manifest version differs from its stable release")
     sources = {}
     for libc, platform in (("glibc", "linux-x64"), ("musl", "linux-x64-musl")):
+        # Both NixOS hosts use glibc. Some releases omit the optional musl build.
+        if libc == "musl" and platform not in manifest["platforms"]:
+            continue
         entry = manifest["platforms"][platform]
         if not entry["url"].startswith(f"{base}/{version}-"):
             raise ValueError("Unexpected Antigravity CLI source")
@@ -334,6 +337,23 @@ def newer(name, current, available):
     return False
 
 
+def check_source(name, source, current, check):
+    for attempt in range(1, 4):
+        try:
+            candidate = source()
+            if not newer(name, current, candidate["version"]):
+                return None
+            if not check and name in ("antigravity-hub", "qq"):
+                fill_source_hash(name, candidate)
+            return candidate
+        except Exception as error:
+            # Keep upstream errors local to this application, including hash failures.
+            print(f"{name}: attempt {attempt}: {type(error).__name__}: {error!r}", flush=True)
+            if attempt < 3:
+                time.sleep(15)
+    return False
+
+
 def refresh_sources(path, check):
     lock = load_json(path)
     sources = {
@@ -344,14 +364,21 @@ def refresh_sources(path, check):
         "codex-cli": codex_release,
         "flclash": flclash_release,
     }
+    failed = []
     with ThreadPoolExecutor() as executor:
-        requests = {name: executor.submit(source) for name, source in sources.items()}
+        requests = {
+            name: executor.submit(check_source, name, source, lock[name]["version"], check)
+            for name, source in sources.items()
+        }
         for name, request in requests.items():
             candidate = request.result()
-            if newer(name, lock[name]["version"], candidate["version"]) and not check:
-                if name in ("antigravity-hub", "qq"):
-                    fill_source_hash(name, candidate)
+            if candidate is False:
+                failed.append(name)
+                print(f"::warning::{name} failed after 3 attempts. Keeping previous pin.", flush=True)
+            elif candidate is not None:
                 lock[name] = candidate
+    if len(failed) == len(sources):
+        raise ValueError("All application checks failed")
     if not check:
         write_json(path, lock)
 
