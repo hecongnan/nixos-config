@@ -27,12 +27,7 @@ jobs:
       - name: Fetch previous snapshot
         run: git clone --depth 1 --branch app-sources "https://github.com/$GITHUB_REPOSITORY.git" snapshot
       - name: Check stable releases
-        run: |
-          for attempt in 1 2 3; do
-            python3 scripts/update-applications.py --sources snapshot/sources.json && exit 0
-            sleep 15
-          done
-          exit 1
+        run: python3 scripts/update-applications.py --sources snapshot/sources.json
       - name: Detect FlClash source changes
         id: flclash
         working-directory: snapshot
@@ -42,16 +37,29 @@ jobs:
           if ! cmp -s "$RUNNER_TEMP/previous.json" "$RUNNER_TEMP/candidate.json"; then
             echo "changed=true" >> "$GITHUB_OUTPUT"
           fi
-      - uses: cachix/install-nix-action@6318fe6cd5deb648d66c8525c509e1bf68284989
+      - id: install_nix
+        timeout-minutes: 3
+        continue-on-error: true
+        uses: cachix/install-nix-action@6318fe6cd5deb648d66c8525c509e1bf68284989
         if: steps.flclash.outputs.changed == 'true'
       - name: Build FlClash and check native libraries before publishing
-        if: steps.flclash.outputs.changed == 'true'
+        id: build_flclash
+        continue-on-error: true
+        timeout-minutes: 10
+        if: steps.install_nix.outcome == 'success'
         run: |
           mkdir "$RUNNER_TEMP/app-sources"
           cp snapshot/sources.json "$RUNNER_TEMP/app-sources/"
           nix build --no-link -L --no-accept-flake-config \
             --override-input app-sources "path:$RUNNER_TEMP/app-sources" \
             .#checks.x86_64-linux.flclash-loader
+      - name: Keep previous FlClash if validation failed
+        if: steps.flclash.outputs.changed == 'true' && steps.build_flclash.outcome != 'success'
+        working-directory: snapshot
+        run: |
+          jq --slurpfile previous "$RUNNER_TEMP/previous.json" '.flclash = $previous[0]' sources.json > sources.tmp
+          mv sources.tmp sources.json
+          echo "::warning::FlClash validation failed. Keeping previous pin."
       - name: Publish changed snapshot
         working-directory: snapshot
         env:
