@@ -7,22 +7,22 @@
     }
   },
   "antigravity-cli": {
-    "version": "1.6.3",
+    "version": "1.6.4",
     "platforms": {
       "x86_64-linux": {
         "glibc": {
-          "url": "https://storage.googleapis.com/antigravity-public/antigravity-cli/1.6.3-6235377506320384/linux-x64/cli_linux_x64.tar.gz",
-          "hash": "sha512-jHuKRt2By2bRvq4HcFaUlZymRkYZPi/lVmn9dU12H5OHd0W5H+aLoidNa/TSrxKtnQLr83cb33W3xhCj8gEm5w=="
+          "url": "https://storage.googleapis.com/antigravity-public/antigravity-cli/1.6.4-4620199824064512/linux-x64/cli_linux_x64.tar.gz",
+          "hash": "sha512-7FhEwxMM14uczbEOyb9vbslgkztMw+/nwjxqgLRjVZHSpLPMnY4lxa/gtgrd3KNFLL6mcRK63kLwkkCtXh0ycg=="
         }
       }
     }
   },
   "antigravity-hub": {
-    "version": "2.43.0",
-    "buildId": "5263520628080640",
+    "version": "2.43.1",
+    "buildId": "4643048328658944",
     "src": {
-      "url": "https://storage.googleapis.com/antigravity-public/antigravity-hub/2.43.0-5263520628080640/linux-x64/Antigravity.tar.gz",
-      "hash": "sha256-M7uzAzvB65cVfRIiALemv98LX8UODlXFo+yksZfzsfY="
+      "url": "https://storage.googleapis.com/antigravity-public/antigravity-hub/2.43.1-4643048328658944/linux-x64/Antigravity.tar.gz",
+      "hash": "sha256-Ku1ZvFvoxQ32s7dQC6ebhz3M132AhgbofOVPGXHM5Eo="
     }
   },
   "qq": {
