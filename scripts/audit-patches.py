@@ -74,8 +74,10 @@ def flclash():
     expected = json.loads((directory / 'manifest.json').read_text())['coreSha256']
     actual = hashlib.sha256((directory / 'FlClashCore').read_bytes()).hexdigest()
     assert actual == expected, 'Core differs from helper manifest'
+    helper = (directory / 'FlClashHelperService').read_bytes()
+    assert helper.count(actual.encode()) == 1, 'Helper does not embed deployed Core hash'
     assert run('systemctl', 'is-active', 'flclash-helper.service') == 'active'
-    return 'Core hash matches helper manifest; privileged helper active'
+    return 'Core hash matches helper manifest and binary; privileged helper active'
 
 
 def rime():
