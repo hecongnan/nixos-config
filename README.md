@@ -131,7 +131,9 @@ sudo nixos-rebuild switch --flake "path:$PWD#aurora" --no-write-lock-file
 
 若刚发布的快照尚未出现在本机，可运行 `nix flake update app-sources --refresh`。腾讯在不同地区返回的 QQ 版本可能有差异，工作流会保留较新版本。必要时可在本机对独立分支的干净副本运行 `python3 scripts/update-applications.py --sources /path/to/app-sources/sources.json`，检查差异后在该副本提交并推送。
 
-FlClash 仅采用官方稳定版 Linux amd64 DEB 和 GitHub 提供的 SHA-256。工作流会在 FlClash 来源变更时构建并检查原生库，失败则不发布本次快照。更新后可用 `nix build --no-link .#checks.x86_64-linux.flclash-loader` 检查打包与原生库加载。
+发布前，工作流逐项构建来源有变化的应用，每项限时 10 分钟。构建失败的应用保留旧版本，其他通过验证的更新仍会发布。若所有候选构建均失败，工作流报错并停止发布。可用 `nix build --no-link "path:$PWD#checks.x86_64-linux.antigravity-hub"` 在本机验证 Hub。
+
+FlClash 仅采用官方稳定版 Linux amd64 DEB 和 GitHub 提供的 SHA-256。工作流还会检查其原生库加载。更新后可用 `nix build --no-link .#checks.x86_64-linux.flclash-loader` 检查打包与原生库加载。
 
 复现时检出对应的 main 提交，直接执行 `nixos-rebuild build --flake "path:$PWD#aurora" --no-update-lock-file`（笔记本用 `#laptop`），不要先更新输入。保留分支历史及重要构建闭包，避免厂商下架旧安装包导致无法重新下载。
 

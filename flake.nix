@@ -80,7 +80,13 @@
       packages.${system}.flclash = pkgs.callPackage ./pkgs/flclash {
         source = (nixpkgs.lib.importJSON "${inputs.app-sources}/sources.json").flclash;
       };
-      checks.${system} = {
+      checks.${system} = (import ./pkgs/applications.nix {
+        appPkgs = import inputs.nixpkgs-apps { inherit system; config.allowUnfree = true; };
+        sources = nixpkgs.lib.importJSON "${inputs.app-sources}/sources.json";
+      }) // {
+        codex-cli = pkgs.callPackage ./pkgs/codex-cli {
+          source = (nixpkgs.lib.importJSON "${inputs.app-sources}/sources.json").codex-cli;
+        };
         codex-cli-layout = import ./tests/codex-cli-layout.nix { inherit pkgs; source = (nixpkgs.lib.importJSON "${inputs.app-sources}/sources.json").codex-cli; };
         scratchpad = pkgs.runCommand "scratchpad-check" {
           nativeBuildInputs = [ pkgs.python3 ];

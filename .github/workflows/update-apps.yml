@@ -15,51 +15,32 @@ jobs:
   refresh:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 85
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
           sparse-checkout: |
             scripts
-            pkgs/flclash
+            pkgs
             tests
       - name: Fetch previous snapshot
         run: git clone --depth 1 --branch app-sources "https://github.com/$GITHUB_REPOSITORY.git" snapshot
       - name: Check stable releases
         run: python3 scripts/update-applications.py --sources snapshot/sources.json
-      - name: Detect FlClash source changes
-        id: flclash
-        working-directory: snapshot
+      - name: Detect changed sources
+        id: sources
         run: |
-          git show HEAD:sources.json | jq -S .flclash > "$RUNNER_TEMP/previous.json"
-          jq -S .flclash sources.json > "$RUNNER_TEMP/candidate.json"
-          if ! cmp -s "$RUNNER_TEMP/previous.json" "$RUNNER_TEMP/candidate.json"; then
+          git -C snapshot show HEAD:sources.json > "$RUNNER_TEMP/previous.json"
+          if ! cmp -s "$RUNNER_TEMP/previous.json" snapshot/sources.json; then
             echo "changed=true" >> "$GITHUB_OUTPUT"
           fi
-      - id: install_nix
-        timeout-minutes: 3
-        continue-on-error: true
-        uses: cachix/install-nix-action@6318fe6cd5deb648d66c8525c509e1bf68284989
-        if: steps.flclash.outputs.changed == 'true'
-      - name: Build FlClash and check native libraries before publishing
-        id: build_flclash
-        continue-on-error: true
-        timeout-minutes: 10
-        if: steps.install_nix.outcome == 'success'
-        run: |
-          mkdir "$RUNNER_TEMP/app-sources"
-          cp snapshot/sources.json "$RUNNER_TEMP/app-sources/"
-          nix build --no-link -L --no-accept-flake-config \
-            --override-input app-sources "path:$RUNNER_TEMP/app-sources" \
-            .#checks.x86_64-linux.flclash-loader
-      - name: Keep previous FlClash if validation failed
-        if: steps.flclash.outputs.changed == 'true' && steps.build_flclash.outcome != 'success'
-        working-directory: snapshot
-        run: |
-          jq --slurpfile previous "$RUNNER_TEMP/previous.json" '.flclash = $previous[0]' sources.json > sources.tmp
-          mv sources.tmp sources.json
-          echo "::warning::FlClash validation failed. Keeping previous pin."
+      - uses: cachix/install-nix-action@6318fe6cd5deb648d66c8525c509e1bf68284989
+        if: steps.sources.outputs.changed == 'true'
+        timeout-minutes: 5
+      - name: Build changed applications and retain previous pins on failure
+        if: steps.sources.outputs.changed == 'true'
+        run: python3 scripts/verify-applications.py "$RUNNER_TEMP/previous.json" snapshot/sources.json
       - name: Publish changed snapshot
         working-directory: snapshot
         env:
