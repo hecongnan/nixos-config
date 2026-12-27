@@ -84,6 +84,23 @@
         "type": "github"
       }
     },
+    "computer-use-patch": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1798362585,
+        "narHash": "sha256-jWKrA5zRxvU+H3X9ctkY8HV9rZuv7dQucWWqfgz+VOc=",
+        "owner": "hecongnan",
+        "repo": "codex-niri-computer-use-patch",
+        "rev": "d3f73bf86028b358237ffa989c3002bd4b27cda9",
+        "type": "github"
+      },
+      "original": {
+        "owner": "hecongnan",
+        "repo": "codex-niri-computer-use-patch",
+        "rev": "d3f73bf86028b358237ffa989c3002bd4b27cda9",
+        "type": "github"
+      }
+    },
     "dank-qml-common": {
       "flake": false,
       "locked": {
@@ -327,6 +344,7 @@
       "inputs": {
         "app-sources": "app-sources",
         "computer-use": "computer-use",
+        "computer-use-patch": "computer-use-patch",
         "disko": "disko",
         "dms": "dms",
         "dms-tray-focus": "dms-tray-focus",

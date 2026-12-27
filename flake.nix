@@ -31,6 +31,10 @@
       flake = false;
     };
     computer-use.url = "github:lihaoze123/niri-computer-use";
+    computer-use-patch = {
+      url = "github:hecongnan/codex-niri-computer-use-patch/d3f73bf86028b358237ffa989c3002bd4b27cda9";
+      flake = false;
+    };
     uu-remote-linux = {
       url = "github:VallierDev/uu-remote-linux/v0.2.72";
       inputs.nixpkgs.follows = "nixpkgs";

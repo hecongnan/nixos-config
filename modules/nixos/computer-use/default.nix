@@ -1,4 +1,4 @@
-{ config, lib, inputs, ... }:
+{ config, lib, inputs, pkgs, ... }:
 {
   imports = [ inputs.computer-use.nixosModules.default ];
 
@@ -6,6 +6,10 @@
     programs.codexComputerUse = {
       enable = true;
       users = [ config.my.machine.username ];
+      package = import "${inputs.computer-use-patch}/background-launch.nix" {
+        inherit pkgs;
+        desktop = inputs.computer-use.packages.${pkgs.stdenv.hostPlatform.system}.codex-desktop;
+      };
     };
 
     nix.settings = {
